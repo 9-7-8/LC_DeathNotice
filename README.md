@@ -32,7 +32,7 @@ All settings take effect straight away (no restart).
 - `NeedsSignalTranslator`: reads the ship's unlockables list for "Signal translator": `hasBeenUnlockedByPlayer` (or `alreadyUnlocked`) and not `inStorage`. If a mod renamed it, any active `SignalTranslator` in the scene counts. A death with no translator is logged and skipped.
 
 ## Game methods patched
-None. It uses no Harmony patches; it calls `HUDManager.DisplayTip`, `HUDManager.DisplayGlobalNotification` and `RoundManager.PlayRandomClip`, and copies the tip panel object.
+None (checked again for 0.1.1 when slimming: no patches, no helpers to merge; the release build leaves out the test-only bookkeeping). It uses no Harmony patches; it calls `HUDManager.DisplayTip`, `HUDManager.DisplayGlobalNotification` and `RoundManager.PlayRandomClip`, and copies the tip panel object.
 
 ## Testing
 Automated two-copy LAN runs on one PC (host and client, Modpack Builder's smoke test, Blame Finder, the Core essentials, Experimentation), 2026-12-08. The client dies on the moon; each side checks the pop-up's text is in the panel, that the cause came from Coroner, and saves a picture. Details in [TESTING.md](TESTING.md).
@@ -42,6 +42,7 @@ Automated two-copy LAN runs on one PC (host and client, Modpack Builder's smoke 
 | Lock off | Host (alive) and client (dead, spectating) both showed "Player #1 died / Unauthorized absence." with the same line; pictures checked by eye |
 | NeedsSignalTranslator on, new save (no translator) | No pop-up on either side, logged as skipped |
 | NeedsSignalTranslator on, host buys the translator | Both sides showed the pop-up |
+| 0.1.1 (2026-12-09), lock off | Both sides passed: pop-up on screen, Coroner's cause; 0 host/client differences; Blame Finder: nothing from this mod |
 
 Not yet played by two people.
 

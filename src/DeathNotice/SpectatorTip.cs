@@ -9,7 +9,9 @@ namespace DeathNoticeMod
     /// "(Spectating: name)" is written). Each copy removes itself after a few seconds.</summary>
     internal static class SpectatorTip
     {
-        internal static GameObject Last;
+#if DEBUG
+        internal static GameObject Last;   // for the game test
+#endif
 
         internal static void Show(HUDManager hud, string header, string body, bool warning)
         {
@@ -24,7 +26,9 @@ namespace DeathNoticeMod
             if (anim != null) anim.SetTrigger(warning ? "TriggerWarning" : "TriggerHint");
             RoundManager.PlayRandomClip(hud.UIAudio, warning ? hud.warningSFX : hud.tipsSFX, randomize: false);
             Object.Destroy(copy, 7f);
+#if DEBUG
             Last = copy;
+#endif
         }
 
         static void Set(Transform copyRoot, Transform originalRoot, Transform originalText, string text)

@@ -15,7 +15,7 @@ namespace DeathNoticeMod
     [BepInDependency(LobbyCompat.Guid, BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "nine78.deathnotice", Name = "Death Notice", Version = "0.1.0";
+        public const string Guid = "nine78.deathnotice", Name = "Death Notice", Version = "0.1.1";
         internal const string Description = "A pop-up when anyone in the crew dies: who died and how, with Coroner's cause of death.";
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Enabled, ShowOwnDeath, NeedTranslator, RedLook;

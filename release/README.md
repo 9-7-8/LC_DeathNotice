@@ -31,6 +31,7 @@ Tested automatically in two-copy LAN games on v81 with Coroner and a large modpa
 | 2026-12-08 | LAN host + client, Experimentation, lock off | Both saw the pop-up, same line |
 | 2026-12-08 | Same, NeedsSignalTranslator on, no translator | No pop-up (as intended) |
 | 2026-12-08 | Same, NeedsSignalTranslator on, translator bought | Both saw the pop-up |
+| 2026-12-09 | 0.1.1, LAN host + client, Experimentation, lock off | Both saw the pop-up with Coroner's cause |
 
 </details>
 

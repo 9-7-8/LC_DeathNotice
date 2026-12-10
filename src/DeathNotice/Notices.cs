@@ -18,9 +18,11 @@ namespace DeathNoticeMod
         StartOfRound seenRound;
         float lastShown = -999f;
 
-        /// <summary>Every pop-up shown, for the game test (header, body, from Coroner).</summary>
+#if DEBUG
+        /// <summary>Every pop-up shown, for the game test (header, body, from Coroner). Debug builds only.</summary>
         internal static int Skipped;
         internal static readonly List<(string header, string body, bool coroner)> Shown = new List<(string, string, bool)>();
+#endif
 
         void Update()
         {
@@ -55,7 +57,9 @@ namespace DeathNoticeMod
             if (Plugin.NeedTranslator.Value && !HasTranslator())
             {
                 Plugin.Log.LogInfo($"No pop-up for {next.Name}'s death: NeedsSignalTranslator is on and the ship has no Signal Translator out");
+#if DEBUG
                 Skipped++;
+#endif
                 return;
             }
             Show(next);
@@ -111,7 +115,9 @@ namespace DeathNoticeMod
             else
                 hud.DisplayTip(header, cause, Plugin.RedLook.Value, false, "LC_Tip1");
             lastShown = Time.time;
+#if DEBUG
             Shown.Add((header, cause, coroner));
+#endif
             Plugin.Log.LogInfo($"Pop-up: {header}: {cause}{(coroner ? "" : " (the game's cause; Coroner had none)")}");
         }
     }
