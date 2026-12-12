@@ -41,8 +41,34 @@ namespace DeathNoticeMod
             int checkedCount, skippedSeen;
             bool entryLogged, bought, reportedOwned;
 
+            bool coverStarted;
+
+            /// <summary>--dn-cover (5ip): a pop-up for a pretend crewmate while alive in orbit, then another mod's tip on top of it
+            /// one second later: the death pop-up must come back once, after the gap, and only once.</summary>
+            IEnumerator Cover()
+            {
+                var sor = StartOfRound.Instance;
+                yield return new WaitForSecondsRealtime(8f);
+                int before = Notices.Shown.Count;
+                Notices.Instance.TestEnqueue(sor.localPlayerController, "Test crewmate");
+                for (float t = 0; t < 10 && Notices.Shown.Count == before; t += 0.1f) yield return new WaitForSecondsRealtime(0.1f);
+                yield return new WaitForSecondsRealtime(1f);
+                HUDManager.Instance.DisplayTip("Another mod", "This tip covers the death pop-up", false, false, "LC_Tip1");
+                yield return new WaitForSecondsRealtime(Plugin.Gap.Value + 2f);
+                int shownFor = Notices.Shown.Skip(before).Count(x => x.header == "Test crewmate died");
+                Plugin.Log.LogInfo($"DN FACT cover = covered {Notices.Covered}, shown {shownFor} times");
+                Plugin.Log.LogInfo($"DN {(Notices.Covered == 1 && shownFor == 2 ? "PASS" : "FAIL")} covered_popup_comes_back_once");
+                yield return new WaitForSecondsRealtime(1f);
+                HUDManager.Instance.DisplayTip("Another mod", "Covering the second showing", false, false, "LC_Tip1");
+                yield return new WaitForSecondsRealtime(Plugin.Gap.Value + 2f);
+                shownFor = Notices.Shown.Skip(before).Count(x => x.header == "Test crewmate died");
+                Plugin.Log.LogInfo($"DN {(Notices.Covered == 2 && shownFor == 2 ? "PASS" : "FAIL")} covered_again_not_repeated (covered {Notices.Covered}, shown {shownFor})");
+            }
+
             void Update()
             {
+                if (!coverStarted && Environment.GetCommandLineArgs().Contains("--dn-cover") && StartOfRound.Instance?.localPlayerController != null && Notices.Instance != null)
+                { coverStarted = true; StartCoroutine(Cover()); }
                 if (checkedCount < Notices.Shown.Count) StartCoroutine(Check(checkedCount++));
                 if (!entryLogged && StartOfRound.Instance?.unlockablesList != null && StartOfRound.Instance.localPlayerController != null)
                 {

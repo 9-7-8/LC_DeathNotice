@@ -11,16 +11,26 @@ namespace DeathNoticeMod
     /// shows its own pop-ups, so it works with players who don't have the mod.</summary>
     internal class Notices : MonoBehaviour
     {
-        struct Pending { public PlayerControllerB Player; public string Name; public float DiedAt; }
+        struct Pending { public PlayerControllerB Player; public string Name; public float DiedAt; public bool Again; }
 
         readonly Dictionary<int, bool> wasDead = new Dictionary<int, bool>();
         readonly List<Pending> waiting = new List<Pending>();
         StartOfRound seenRound;
         float lastShown = -999f;
+        /// <summary>The tip pop-up on screen now and when it went up (null when it's a banner, a spectator tip, or gone).</summary>
+        Pending? onTip; string onTipHeader; float onTipAt;
+        /// <summary>How long the game's tip panel stays up.</summary>
+        const float TipSeconds = 5f;
 
 #if DEBUG
         /// <summary>Every pop-up shown, for the game test (header, body, from Coroner). Debug builds only.</summary>
         internal static int Skipped;
+        /// <summary>Death pop-ups another tip covered (and that came back).</summary>
+        internal static int Covered;
+        internal static Notices Instance;
+        void Awake() => Instance = this;
+        /// <summary>Tests only: a pop-up for this (living) player, as if they had died.</summary>
+        internal void TestEnqueue(PlayerControllerB p, string name) => waiting.Add(new Pending { Player = p, Name = name, DiedAt = Time.time });
         internal static readonly List<(string header, string body, bool coroner)> Shown = new List<(string, string, bool)>();
 #endif
 
@@ -48,6 +58,7 @@ namespace DeathNoticeMod
                 waiting.Add(new Pending { Player = p, Name = string.IsNullOrWhiteSpace(p.playerUsername) ? "A crewmate" : p.playerUsername, DiedAt = Time.time });
             }
 
+            WatchTip();
             if (waiting.Count == 0) return;
             var next = waiting[0];
             if (Time.time - next.DiedAt < Plugin.Delay.Value) return;
@@ -102,6 +113,27 @@ namespace DeathNoticeMod
 
         static bool sorDeadLocal() => StartOfRound.Instance?.localPlayerController != null && StartOfRound.Instance.localPlayerController.isPlayerDead;
 
+        /// <summary>5ip (2026-12-11 play night: a pop-up was sent but not seen): the game's tip panel shows one tip at a time, and
+        /// any other mod's tip in the next few seconds takes its place. If that happens, the death pop-up comes back once, after the
+        /// usual gap. No patch: the panel's title is read each frame while ours should be up.</summary>
+        void WatchTip()
+        {
+            if (onTip == null) return;
+            var hud = HUDManager.Instance;
+            if (Time.time - onTipAt > TipSeconds || hud == null || hud.tipsPanelHeader == null) { onTip = null; return; }
+            if (hud.tipsPanelHeader.text == onTipHeader) return;
+            var d = onTip.Value;
+            onTip = null;
+            Plugin.Log.LogInfo($"Another tip (\"{hud.tipsPanelHeader.text}\") covered {d.Name}'s death pop-up after {Time.time - onTipAt:0.0} s" + (d.Again ? "" : ": showing it again"));
+#if DEBUG
+            Covered++;
+#endif
+            if (d.Again || d.Player == null) return;
+            d.Again = true;
+            waiting.Insert(0, d);
+            lastShown = Time.time;   // after the other tip has had its gap
+        }
+
         void Show(Pending d)
         {
             var hud = HUDManager.Instance;
@@ -113,7 +145,11 @@ namespace DeathNoticeMod
             else if (sorDeadLocal())
                 SpectatorTip.Show(hud, header, cause, Plugin.RedLook.Value);
             else
+            {
                 hud.DisplayTip(header, cause, Plugin.RedLook.Value, false, "LC_Tip1");
+                if (hud.tipsPanelHeader != null && hud.tipsPanelHeader.text == header) { onTip = d; onTipHeader = header; onTipAt = Time.time; }
+                else Plugin.Log.LogWarning($"The game didn't show {d.Name}'s death pop-up (another tip had the panel)");
+            }
             lastShown = Time.time;
 #if DEBUG
             Shown.Add((header, cause, coroner));

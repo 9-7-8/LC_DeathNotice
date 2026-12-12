@@ -28,6 +28,10 @@ All settings take effect straight away (no restart).
 - `Notices` (a MonoBehaviour) checks `StartOfRound.allPlayerScripts[i].isPlayerDead` every frame and catches the change from alive to dead. This covers every way to die, vanilla or modded, without patching any death code. The first look at a lobby (joining or loading) records who is already dead and shows nothing for them.
 - After `DelaySeconds`, the cause comes from `Coroner.API.GetCauseOfDeath(player)` and `Coroner.API.StringifyCauseOfDeath(cause, random)`. The random is seeded with the day's `randomMapSeed` and the player's id, so every screen picks the same one of Coroner's lines for the same death. (Coroner's end-of-day report picks its own line, so the report may word the same cause differently.) Without Coroner it uses `PlayerControllerB.causeOfDeath`.
 - Alive: `HUDManager.DisplayTip(name + " died", cause, isWarning, useSave: false)`, or `DisplayGlobalNotification` for the Banner style.
+- Covered tips (not released yet; play night 2026-12-11, a pop-up was sent but not seen): the game's tip panel shows one tip at a time
+  for about 5 seconds, and any other tip in that time takes its place. For 5 s after a death pop-up, `Notices` reads
+  `HUDManager.tipsPanelHeader.text` each frame; if another tip took the panel, the death pop-up comes back once after
+  `SecondsBetweenPopups`, and the log says which tip covered it. If the game refused the tip outright, the log says so too.
 - Dead: the game fades the whole in-game HUD (`IngamePlayerHUD`, alpha 0) while you spectate, tip panel included, so a normal tip is invisible to the dead. Death Notice waits until the spectator screen has faded in, then `SpectatorTip` places a copy of the game's own tip panel (same look and animation) under the spectator UI, where `(Spectating: name)` is drawn. The copy removes itself after 7 seconds.
 - `NeedsSignalTranslator`: reads the ship's unlockables list for "Signal translator": `hasBeenUnlockedByPlayer` (or `alreadyUnlocked`) and not `inStorage`. If a mod renamed it, any active `SignalTranslator` in the scene counts. A death with no translator is logged and skipped.
 
@@ -43,6 +47,7 @@ Automated two-copy LAN runs on one PC (host and client, Modpack Builder's smoke 
 | NeedsSignalTranslator on, new save (no translator) | No pop-up on either side, logged as skipped |
 | NeedsSignalTranslator on, host buys the translator | Both sides showed the pop-up |
 | 0.1.1 (2026-12-09), lock off | Both sides passed: pop-up on screen, Coroner's cause; 0 host/client differences; Blame Finder: nothing from this mod |
+| Covered tips (2026-12-12, solo, Debug `--dn-cover`, Core essentials + Blame Finder) | A pretend crewmate's pop-up, another tip on top 1 s later: the pop-up came back once; covered again, it was not repeated. All checks passed ([lines](test-logs/2026-12-12-covered-tip)); Blame Finder: nothing from this mod |
 
 Not yet played by two people.
 

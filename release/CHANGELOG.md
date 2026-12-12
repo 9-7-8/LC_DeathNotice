@@ -1,5 +1,8 @@
 # Changelog
 
+## Not released yet
+- If another mod's tip covers a death pop-up in its first seconds, the pop-up comes back once, so a death isn't missed.
+
 ## 0.1.1
 - Smaller release build: the bookkeeping only the game tests use (a list of every pop-up shown) is left out of it. No change in what you see.
 
