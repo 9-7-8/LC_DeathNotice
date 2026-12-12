@@ -1,6 +1,7 @@
 # Changelog
 
 ## Not released yet
+- A public API (`DeathNoticeMod.Api`): other mods can give the cause line for deaths they cause, and hear each pop-up.
 - If another mod's tip covers a death pop-up in its first seconds, the pop-up comes back once, so a death isn't missed.
 
 ## 0.1.1

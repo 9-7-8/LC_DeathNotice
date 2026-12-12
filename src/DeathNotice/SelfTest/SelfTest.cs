@@ -50,6 +50,10 @@ namespace DeathNoticeMod
                 var sor = StartOfRound.Instance;
                 yield return new WaitForSecondsRealtime(8f);
                 int before = Notices.Shown.Count;
+                int heard = 0;
+                System.Func<GameNetcodeStuff.PlayerControllerB, string> cause = p => "Eaten by a test";
+                System.Action<GameNetcodeStuff.PlayerControllerB, string, string> shown = (p, h, c) => { if (c == "Eaten by a test") heard++; };
+                Api.CauseFor += cause; Api.Shown += shown;
                 Notices.Instance.TestEnqueue(sor.localPlayerController, "Test crewmate");
                 for (float t = 0; t < 10 && Notices.Shown.Count == before; t += 0.1f) yield return new WaitForSecondsRealtime(0.1f);
                 yield return new WaitForSecondsRealtime(1f);
@@ -58,6 +62,8 @@ namespace DeathNoticeMod
                 int shownFor = Notices.Shown.Skip(before).Count(x => x.header == "Test crewmate died");
                 Plugin.Log.LogInfo($"DN FACT cover = covered {Notices.Covered}, shown {shownFor} times");
                 Plugin.Log.LogInfo($"DN {(Notices.Covered == 1 && shownFor == 2 ? "PASS" : "FAIL")} covered_popup_comes_back_once");
+                Plugin.Log.LogInfo($"DN {(heard == 2 && Notices.Shown.Skip(before).All(x => x.body == "Eaten by a test") ? "PASS" : "FAIL")} api_cause_and_shown (heard {heard})");
+                Api.CauseFor -= cause; Api.Shown -= shown;
                 yield return new WaitForSecondsRealtime(1f);
                 HUDManager.Instance.DisplayTip("Another mod", "Covering the second showing", false, false, "LC_Tip1");
                 yield return new WaitForSecondsRealtime(Plugin.Gap.Value + 2f);
@@ -120,7 +126,7 @@ namespace DeathNoticeMod
                 var me = StartOfRound.Instance?.localPlayerController;
                 Plugin.Log.LogInfo($"DN FACT popup{n + 1} = {header} | {body} | coroner={coroner} | local player dead={me != null && me.isPlayerDead}");
                 Plugin.Log.LogInfo($"DN {(onScreen ? "PASS" : "FAIL")} popup{n + 1}_on_screen");
-                Plugin.Log.LogInfo($"DN {(coroner ? "PASS" : "FAIL")} popup{n + 1}_coroner_cause");
+                Plugin.Log.LogInfo($"DN {(coroner || body == "Eaten by a test" ? "PASS" : "FAIL")} popup{n + 1}_coroner_cause{(body == "Eaten by a test" ? " (cause from another mod through the API)" : "")}");
                 if (hud != null)
                 {
                     Plugin.Log.LogInfo($"DN FACT popup{n + 1}_tip_chain = {Chain(hud.tipsPanelHeader.transform)}");

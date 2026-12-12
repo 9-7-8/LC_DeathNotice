@@ -138,7 +138,8 @@ namespace DeathNoticeMod
         {
             var hud = HUDManager.Instance;
             if (hud == null || d.Player == null) return;
-            string cause = CoronerBridge.CauseText(d.Player, out bool coroner);
+            bool coroner = false;
+            string cause = Api.AskCause(d.Player) ?? CoronerBridge.CauseText(d.Player, out coroner);
             string header = d.Name + " died";
             if (Plugin.Style.Value == PopupStyle.Banner && !sorDeadLocal())
                 hud.DisplayGlobalNotification(header + ": " + cause);
@@ -154,6 +155,7 @@ namespace DeathNoticeMod
 #if DEBUG
             Shown.Add((header, cause, coroner));
 #endif
+            Api.RaiseShown(d.Player, header, cause);
             Plugin.Log.LogInfo($"Pop-up: {header}: {cause}{(coroner ? "" : " (the game's cause; Coroner had none)")}");
         }
     }

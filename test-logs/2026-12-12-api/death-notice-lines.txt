@@ -1,0 +1,24 @@
+[Info   :Death Notice] DN FACT test = on, NeedsSignalTranslator=False
+[Info   :Death Notice] Death Notice 0.1.1 loaded (with Coroner's causes)
+[Info   :Death Notice] DN FACT translator_entry = found True, owned False, HasTranslator False
+[Info   :Death Notice] DN PASS translator_entry_found
+[Info   :Death Notice] Pop-up: Test crewmate died: Eaten by a test (the game's cause; Coroner had none)
+[Info   :Death Notice] DN FACT popup1 = Test crewmate died | Eaten by a test | coroner=False | local player dead=False
+[Info   :Death Notice] DN PASS popup1_on_screen
+[Info   :Death Notice] DN FAIL popup1_coroner_cause
+[Info   :Death Notice] DN FACT popup1_tip_chain = Header[on s=1.00] < Image[on a=1.00 anim s=1.00] < HintPanelContainer[on s=0.83] < SpecialHUDGraphics[on s=1.00] < IngamePlayerHUD[on a=0.65 anim s=1.00] < Canvas[on s=0.00] < UI[on s=1.00] < Systems[on s=1.00]
+[Info   :Death Notice] DN FACT popup1_banner_chain = BodyText[on s=1.00] < Image[on a=1.00 anim s=1.00] < GlobalNotification[on s=0.68] < SpecialHUDGraphics[on s=1.00] < IngamePlayerHUD[on a=0.65 anim s=1.00] < Canvas[on s=0.00] < UI[on s=1.00] < Systems[on s=1.00]
+[Info   :Death Notice] DN FACT picture1 = deathnotice-1.png
+[Info   :Death Notice] Another tip ("Another mod") covered Test crewmate's death pop-up after 1.1 s: showing it again
+[Info   :Death Notice] Pop-up: Test crewmate died: Eaten by a test (the game's cause; Coroner had none)
+[Info   :Death Notice] DN FACT popup2 = Test crewmate died | Eaten by a test | coroner=False | local player dead=False
+[Info   :Death Notice] DN PASS popup2_on_screen
+[Info   :Death Notice] DN FAIL popup2_coroner_cause
+[Info   :Death Notice] DN FACT popup2_tip_chain = Header[on s=1.00] < Image[on a=1.00 anim s=1.00] < HintPanelContainer[on s=0.83] < SpecialHUDGraphics[on s=1.00] < IngamePlayerHUD[on a=0.65 anim s=1.00] < Canvas[on s=0.00] < UI[on s=1.00] < Systems[on s=1.00]
+[Info   :Death Notice] DN FACT popup2_banner_chain = BodyText[on s=1.00] < Image[on a=1.00 anim s=1.00] < GlobalNotification[on s=0.68] < SpecialHUDGraphics[on s=1.00] < IngamePlayerHUD[on a=0.65 anim s=1.00] < Canvas[on s=0.00] < UI[on s=1.00] < Systems[on s=1.00]
+[Info   :Death Notice] DN FACT picture2 = deathnotice-2.png
+[Info   :Death Notice] DN FACT cover = covered 1, shown 2 times
+[Info   :Death Notice] DN PASS covered_popup_comes_back_once
+[Info   :Death Notice] DN PASS api_cause_and_shown (heard 2)
+[Info   :Death Notice] Another tip ("Another mod") covered Test crewmate's death pop-up after 3.0 s
+[Info   :Death Notice] DN PASS covered_again_not_repeated (covered 2, shown 2)

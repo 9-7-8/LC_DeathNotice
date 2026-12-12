@@ -35,6 +35,13 @@ All settings take effect straight away (no restart).
 - Dead: the game fades the whole in-game HUD (`IngamePlayerHUD`, alpha 0) while you spectate, tip panel included, so a normal tip is invisible to the dead. Death Notice waits until the spectator screen has faded in, then `SpectatorTip` places a copy of the game's own tip panel (same look and animation) under the spectator UI, where `(Spectating: name)` is drawn. The copy removes itself after 7 seconds.
 - `NeedsSignalTranslator`: reads the ship's unlockables list for "Signal translator": `hasBeenUnlockedByPlayer` (or `alreadyUnlocked`) and not `inStorage`. If a mod renamed it, any active `SignalTranslator` in the scene counts. A death with no translator is logged and skipped.
 
+## Public API (not released yet)
+`DeathNoticeMod.Api` (static, main thread; best effort stability before 1.0):
+- `event Func<PlayerControllerB, string> CauseFor`: asked first for each pop-up's cause line. Return your text for a death your
+  mod caused, or null to let Death Notice use Coroner's (or the game's). The first non-empty answer wins; a listener that throws
+  is skipped.
+- `event Action<PlayerControllerB, string, string> Shown`: each pop-up as it shows (the player, the title, the cause line).
+
 ## Game methods patched
 None (checked again for 0.1.1 when slimming: no patches, no helpers to merge; the release build leaves out the test-only bookkeeping). It uses no Harmony patches; it calls `HUDManager.DisplayTip`, `HUDManager.DisplayGlobalNotification` and `RoundManager.PlayRandomClip`, and copies the tip panel object.
 
@@ -47,6 +54,7 @@ Automated two-copy LAN runs on one PC (host and client, Modpack Builder's smoke 
 | NeedsSignalTranslator on, new save (no translator) | No pop-up on either side, logged as skipped |
 | NeedsSignalTranslator on, host buys the translator | Both sides showed the pop-up |
 | 0.1.1 (2026-12-09), lock off | Both sides passed: pop-up on screen, Coroner's cause; 0 host/client differences; Blame Finder: nothing from this mod |
+| API (2026-12-12, solo, Debug `--dn-cover`) | A `CauseFor` listener's text was used for both showings and `Shown` was heard twice; the "Coroner cause" check failed only because the cause came from the API (the check now accepts that) ([lines](test-logs/2026-12-12-api)) |
 | Covered tips (2026-12-12, solo, Debug `--dn-cover`, Core essentials + Blame Finder) | A pretend crewmate's pop-up, another tip on top 1 s later: the pop-up came back once; covered again, it was not repeated. All checks passed ([lines](test-logs/2026-12-12-covered-tip)); Blame Finder: nothing from this mod |
 
 Not yet played by two people.
