@@ -9,6 +9,9 @@ namespace DeathNoticeMod
     /// "(Spectating: name)" is written). Each copy removes itself after a few seconds.</summary>
     internal static class SpectatorTip
     {
+        /// <summary>How long a copy stays before it removes itself: the tip animation and a little more.</summary>
+        const float CopyLifeSeconds = 7f;
+
 #if DEBUG
         internal static GameObject Last;   // for the game test
 #endif
@@ -25,7 +28,7 @@ namespace DeathNoticeMod
             var anim = copy.transform.Find(PathFrom(container, hud.tipsPanelAnimator.transform))?.GetComponent<Animator>();
             if (anim != null) anim.SetTrigger(warning ? "TriggerWarning" : "TriggerHint");
             RoundManager.PlayRandomClip(hud.UIAudio, warning ? hud.warningSFX : hud.tipsSFX, randomize: false);
-            Object.Destroy(copy, 7f);
+            Object.Destroy(copy, CopyLifeSeconds);
 #if DEBUG
             Last = copy;
 #endif

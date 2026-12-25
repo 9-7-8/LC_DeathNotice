@@ -16,21 +16,36 @@ namespace DeathNoticeMod
         readonly Dictionary<int, bool> wasDead = new Dictionary<int, bool>();
         readonly List<Pending> waiting = new List<Pending>();
         StartOfRound seenRound;
+        /// <summary>Long enough ago that the first pop-up never waits for the gap between pop-ups.</summary>
         float lastShown = -999f;
+        /// <summary>When the spectator screen was first seen for this death (below zero: not seen yet).</summary>
+        float spectatingSince = -1f;
         /// <summary>The tip pop-up on screen now and when it went up (null when it's a banner, a spectator tip, or gone).</summary>
         Pending? onTip; string onTipHeader; float onTipAt;
+
         /// <summary>How long the game's tip panel stays up.</summary>
         const float TipSeconds = 5f;
+        /// <summary>The longest a pop-up waits for the game's death screen to clear before it shows anyway.</summary>
+        const float DeathScreenMaxWait = 20f;
+        /// <summary>The spectator screen counts as shown from this alpha up.</summary>
+        const float SpectatorShownAlpha = 0.95f;
+        /// <summary>Wait after the spectator screen is fully shown, and the longest wait for its fade-in.</summary>
+        const float SpectatorSettleSeconds = 0.3f, SpectatorFadeMaxSeconds = 4f;
+        /// <summary>The Signal Translator's name in the ship's list of unlockables.</summary>
+        const string TranslatorName = "Signal translator";
+        /// <summary>Shown in place of a player name the game has left empty.</summary>
+        const string NamelessPlayer = "A crewmate";
 
 #if DEBUG
-        /// <summary>Every pop-up shown, for the game test (header, body, from Coroner). Debug builds only.</summary>
+        /// <summary>Pop-ups not shown because the Signal Translator was needed and missing. Debug builds only.</summary>
         internal static int Skipped;
-        /// <summary>Death pop-ups another tip covered (and that came back).</summary>
+        /// <summary>Death pop-ups another tip covered.</summary>
         internal static int Covered;
         internal static Notices Instance;
         void Awake() => Instance = this;
         /// <summary>Tests only: a pop-up for this (living) player, as if they had died.</summary>
         internal void TestEnqueue(PlayerControllerB p, string name) => waiting.Add(new Pending { Player = p, Name = name, DiedAt = Time.time });
+        /// <summary>Every pop-up shown, for the game test (header, body, from Coroner).</summary>
         internal static readonly List<(string header, string body, bool coroner)> Shown = new List<(string, string, bool)>();
 #endif
 
@@ -55,7 +70,7 @@ namespace DeathNoticeMod
                 if (!dead || before) continue;
                 if (!Plugin.On) continue;
                 if (p == sor.localPlayerController && !Plugin.ShowOwnDeath.Value) continue;
-                waiting.Add(new Pending { Player = p, Name = string.IsNullOrWhiteSpace(p.playerUsername) ? "A crewmate" : p.playerUsername, DiedAt = Time.time });
+                waiting.Add(new Pending { Player = p, Name = string.IsNullOrWhiteSpace(p.playerUsername) ? NamelessPlayer : p.playerUsername, DiedAt = Time.time });
             }
 
             WatchTip();
@@ -63,7 +78,7 @@ namespace DeathNoticeMod
             var next = waiting[0];
             if (Time.time - next.DiedAt < Plugin.Delay.Value) return;
             if (Time.time - lastShown < Plugin.Gap.Value) return;
-            if (OnDeathScreen(sor) && Time.time - next.DiedAt < 20f) return;   // hidden behind "LIFE SUPPORT: OFFLINE": wait
+            if (OnDeathScreen(sor) && Time.time - next.DiedAt < DeathScreenMaxWait) return;   // hidden behind "LIFE SUPPORT: OFFLINE": wait
             waiting.RemoveAt(0);
             if (Plugin.NeedTranslator.Value && !HasTranslator())
             {
@@ -76,8 +91,6 @@ namespace DeathNoticeMod
             Show(next);
         }
 
-        float spectatingSince = -1f;
-
         /// <summary>The local player is dead and the game still shows its death screen (the HUD, tip panel included, is hidden
         /// until spectating starts). Pop-ups wait until the spectator screen has faded in, so they're seen.</summary>
         bool OnDeathScreen(StartOfRound sor)
@@ -87,23 +100,24 @@ namespace DeathNoticeMod
             if (me == null || !me.isPlayerDead || hud == null || hud.spectatingPlayerText == null) { spectatingSince = -1f; return false; }
             if (string.IsNullOrEmpty(hud.spectatingPlayerText.text)) { spectatingSince = -1f; return true; }
             if (spectatingSince < 0f) spectatingSince = Time.time;
-            // the spectator screen fades in: wait until it's fully shown (or 4 s, whatever comes first)
+            // the spectator screen fades in: wait until it's fully shown, or until the fade has had its longest time
             var group = hud.spectatingPlayerText.GetComponentInParent<CanvasGroup>();
-            bool shown = group == null || group.alpha >= 0.95f;
-            return Time.time - spectatingSince < (shown ? 0.3f : 4f);
+            bool shown = group == null || group.alpha >= SpectatorShownAlpha;
+            return Time.time - spectatingSince < (shown ? SpectatorSettleSeconds : SpectatorFadeMaxSeconds);
         }
 
         /// <summary>The crew owns the Signal Translator and it isn't packed away in storage. Read from the ship's list of
         /// unlockables; if that has no entry by that name (a mod renamed it), any active Signal Translator in the scene counts.</summary>
         internal static bool HasTranslator() => TranslatorEntry(out bool owned) ? owned : Object.FindObjectOfType<SignalTranslator>() != null;
 
+        /// <summary>Finds the Signal Translator in the ship's list of unlockables. False when the list has no such entry.</summary>
         internal static bool TranslatorEntry(out bool owned)
         {
             owned = false;
             var list = StartOfRound.Instance?.unlockablesList?.unlockables;
             if (list == null) return false;
             foreach (var u in list)
-                if (u != null && u.unlockableName != null && u.unlockableName.Trim().Equals("Signal translator", System.StringComparison.OrdinalIgnoreCase))
+                if (u != null && u.unlockableName != null && u.unlockableName.Trim().Equals(TranslatorName, System.StringComparison.OrdinalIgnoreCase))
                 {
                     owned = (u.hasBeenUnlockedByPlayer || u.alreadyUnlocked) && !u.inStorage;
                     return true;
@@ -111,10 +125,9 @@ namespace DeathNoticeMod
             return false;
         }
 
-        static bool sorDeadLocal() => StartOfRound.Instance?.localPlayerController != null && StartOfRound.Instance.localPlayerController.isPlayerDead;
+        static bool LocalPlayerDead() => StartOfRound.Instance?.localPlayerController != null && StartOfRound.Instance.localPlayerController.isPlayerDead;
 
-        /// <summary>5ip (2026-12-11 play night: a pop-up was sent but not seen): the game's tip panel shows one tip at a time, and
-        /// any other mod's tip in the next few seconds takes its place. If that happens, the death pop-up comes back once, after the
+        /// <summary>The game's tip panel shows one tip at a time, and any other mod's tip in the next few seconds takes its place. If that happens, the death pop-up comes back once, after the
         /// usual gap. No patch: the panel's title is read each frame while ours should be up.</summary>
         void WatchTip()
         {
@@ -141,9 +154,9 @@ namespace DeathNoticeMod
             bool coroner = false;
             string cause = Api.AskCause(d.Player) ?? CoronerBridge.CauseText(d.Player, out coroner);
             string header = d.Name + " died";
-            if (Plugin.Style.Value == PopupStyle.Banner && !sorDeadLocal())
+            if (Plugin.Style.Value == PopupStyle.Banner && !LocalPlayerDead())
                 hud.DisplayGlobalNotification(header + ": " + cause);
-            else if (sorDeadLocal())
+            else if (LocalPlayerDead())
                 SpectatorTip.Show(hud, header, cause, Plugin.RedLook.Value);
             else
             {

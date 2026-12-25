@@ -3,7 +3,7 @@ using GameNetcodeStuff;
 
 namespace DeathNoticeMod
 {
-    /// <summary>For other mods (QUEUE 5hr, her standard 2026-12-08). Supply your own cause-of-death text for deaths your mod
+    /// <summary>For other mods. Supply your own cause-of-death text for deaths your mod
     /// causes, and hear each pop-up. Main thread only. Best effort stability: documented, may still change before 1.0. Safe to
     /// find by reflection ("DeathNoticeMod.Api"). Since 0.2.0.</summary>
     public static class Api
