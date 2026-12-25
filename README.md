@@ -1,66 +1,69 @@
 # Death Notice
 
-A Lethal Company (v81) mod: when anyone in the crew dies, every player who has the mod gets the game's own tip pop-up saying who died and how. The cause is Coroner's text, so modded monsters and Coroner add-ons are covered too. Dead players who are spectating see it as well.
+A Lethal Company mod that shows a death notification when anyone in the crew dies: who died and how, on every
+player's screen that has the mod, spectators included.
 
 ```
 Meg died
 Was eaten by a Bracken.
 ```
 
-- **Client-side.** Nothing goes over the network. Each player's copy notices deaths by itself, and Coroner already shares the cause of death with everyone, so players without the mod are unaffected.
-- **Coroner** (EliteMasterEric-Coroner) is a dependency of the Thunderstore package. In code it's optional: without it, the pop-up uses a plain line for the game's own cause of death.
-- **LethalConfig** and **LobbyCompatibility** are supported (soft dependencies). In LobbyCompatibility it's listed as client-only.
+## What you get
+
+- **Coroner's causes of death.** The cause line is Coroner's text, so modded monsters, traps and every Coroner add-on in
+  your pack name the real killer.
+- **Dead players see it too.** The game hides its pop-ups while you spectate. Death Notice shows them on the spectator
+  screen, so the dead know who's next.
+- **Looks like the game.** It is the game's own tip pop-up, or its one-line banner if you prefer.
+- **A pop-up that gets covered comes back.** If another tip takes the panel within 5 seconds, the death pop-up shows once
+  more.
+- **Optional: earn it.** Turn on `NeedsSignalTranslator` and the pop-ups only work once your crew owns the Signal
+  Translator and it isn't in storage.
+
+## What it needs
+
+- Lethal Company v81 and [BepInEx 5](https://thunderstore.io/c/lethal-company/p/BepInEx/BepInExPack/).
+- [Coroner](https://thunderstore.io/c/lethal-company/p/EliteMasterEric/Coroner/) for the cause of death. Without it the
+  mod still runs and shows a plain line for the game's own cause.
+- **Client-side.** Nothing goes over the network. Anyone who wants the pop-ups installs it; players without it are
+  unaffected.
+- Works with [LethalConfig](https://thunderstore.io/c/lethal-company/p/AinaVT/LethalConfig/) (settings in game) and
+  LobbyCompatibility (listed as client-only).
 
 ## Settings
-| Section | Key | Default | What it does |
-|---|---|---|---|
-| General | Enabled | true | The whole mod on or off |
-| General | ShowOwnDeath | true | Also show the pop-up for your own death (seen once you're spectating) |
-| General | NeedsSignalTranslator | false | Only show pop-ups once the crew owns the Signal Translator and it isn't in storage |
-| Look | Style | Tip | `Tip` = the game's tip panel (bottom right). `Banner` = the game's one-line notice. A dead player always gets the tip panel |
-| Look | RedWarningLook | true | Tip style: the red warning look and sound; off = the plain tip look |
-| Timing | DelaySeconds | 1.5 | How long after a death the pop-up shows (Coroner shares the cause a moment after the death) |
-| Timing | SecondsBetweenPopups | 4 | Gap between pop-ups when several people die close together |
 
-All settings take effect straight away (no restart).
+In the BepInEx config (`nine78.deathnotice.cfg`) or LethalConfig's menu. All of them work straight away.
 
-## How it works
-- `Notices` (a MonoBehaviour) checks `StartOfRound.allPlayerScripts[i].isPlayerDead` every frame and catches the change from alive to dead. This covers every way to die, vanilla or modded, without patching any death code. The first look at a lobby (joining or loading) records who is already dead and shows nothing for them.
-- After `DelaySeconds`, the cause comes from `Coroner.API.GetCauseOfDeath(player)` and `Coroner.API.StringifyCauseOfDeath(cause, random)`. The random is seeded with the day's `randomMapSeed` and the player's id, so every screen picks the same one of Coroner's lines for the same death. (Coroner's end-of-day report picks its own line, so the report may word the same cause differently.) Without Coroner it uses `PlayerControllerB.causeOfDeath`.
-- Alive: `HUDManager.DisplayTip(name + " died", cause, isWarning, useSave: false)`, or `DisplayGlobalNotification` for the Banner style.
-- Covered tips (since 0.2.0; play night 2026-12-11, a pop-up was sent but not seen): the game's tip panel shows one tip at a time
-  for about 5 seconds, and any other tip in that time takes its place. For 5 s after a death pop-up, `Notices` reads
-  `HUDManager.tipsPanelHeader.text` each frame; if another tip took the panel, the death pop-up comes back once after
-  `SecondsBetweenPopups`, and the log says which tip covered it. If the game refused the tip outright, the log says so too.
-- Dead: the game fades the whole in-game HUD (`IngamePlayerHUD`, alpha 0) while you spectate, tip panel included, so a normal tip is invisible to the dead. Death Notice waits until the spectator screen has faded in, then `SpectatorTip` places a copy of the game's own tip panel (same look and animation) under the spectator UI, where `(Spectating: name)` is drawn. The copy removes itself after 7 seconds.
-- `NeedsSignalTranslator`: reads the ship's unlockables list for "Signal translator": `hasBeenUnlockedByPlayer` (or `alreadyUnlocked`) and not `inStorage`. If a mod renamed it, any active `SignalTranslator` in the scene counts. A death with no translator is logged and skipped.
+| Setting | Default | What it does |
+|---|---|---|
+| `Enabled` | on | The whole mod on or off |
+| `ShowOwnDeath` | on | Also show the pop-up for your own death, once you're spectating |
+| `NeedsSignalTranslator` | off | Only show pop-ups once the crew owns the Signal Translator |
+| `Style` | Tip | `Tip` = the tip panel, bottom right. `Banner` = the one-line notice. A dead player always gets the tip panel |
+| `RedWarningLook` | on | The red warning look and sound for the tip panel |
+| `DelaySeconds` | 1.5 | How long after a death the pop-up shows |
+| `SecondsBetweenPopups` | 4 | The gap between pop-ups when several people die close together |
 
-## Public API (since 0.2.0)
-`DeathNoticeMod.Api` (static, main thread; best effort stability before 1.0):
-- `event Func<PlayerControllerB, string> CauseFor`: asked first for each pop-up's cause line. Return your text for a death your
-  mod caused, or null to let Death Notice use Coroner's (or the game's). The first non-empty answer wins; a listener that throws
-  is skipped.
-- `event Action<PlayerControllerB, string, string> Shown`: each pop-up as it shows (the player, the title, the cause line).
+## Install
 
-## Game methods patched
-None (checked again for 0.1.1 when slimming: no patches, no helpers to merge; the release build leaves out the test-only bookkeeping). It uses no Harmony patches; it calls `HUDManager.DisplayTip`, `HUDManager.DisplayGlobalNotification` and `RoundManager.PlayRandomClip`, and copies the tip panel object.
+Download the zip from the [releases page](https://github.com/9-7-8/LC_DeathNotice/releases) and import it in your mod
+manager (r2modman or Gale: import local mod), or copy the zip's `BepInEx` folder into the game folder.
+
+## Known limits
+
+- Coroner's end-of-day report picks its own wording, so it may word the same death differently from the pop-up.
+- The pop-up shows about 1.5 seconds after the death, because Coroner shares the cause a moment later.
 
 ## Testing
-Automated two-copy LAN runs on one PC (host and client, Modpack Builder's smoke test, Blame Finder, the Core essentials, Experimentation), 2026-12-08. The client dies on the moon; each side checks the pop-up's text is in the panel, that the cause came from Coroner, and saves a picture. Details in [TESTING.md](TESTING.md).
 
-| Run | Result |
-|---|---|
-| Lock off | Host (alive) and client (dead, spectating) both showed "Player #1 died / Unauthorized absence." with the same line; pictures checked by eye |
-| NeedsSignalTranslator on, new save (no translator) | No pop-up on either side, logged as skipped |
-| NeedsSignalTranslator on, host buys the translator | Both sides showed the pop-up |
-| 0.1.1 (2026-12-09), lock off | Both sides passed: pop-up on screen, Coroner's cause; 0 host/client differences; Blame Finder: nothing from this mod |
-| API (2026-12-12, solo, Debug `--dn-cover`) | A `CauseFor` listener's text was used for both showings and `Shown` was heard twice; the "Coroner cause" check failed only because the cause came from the API (the check now accepts that) ([lines](test-logs/2026-12-12-api)) |
-| Covered tips (2026-12-12, solo, Debug `--dn-cover`, Core essentials + Blame Finder) | A pretend crewmate's pop-up, another tip on top 1 s later: the pop-up came back once; covered again, it was not repeated. All checks passed ([lines](test-logs/2026-12-12-covered-tip)); Blame Finder: nothing from this mod |
-
-Not yet played by two people.
-
-## Building
-`python -I tools/package_release.py` builds Release, checks the DLL has no test code and writes `release/Death_Notice-<version>.zip`. The game test (`src/DeathNotice/SelfTest`) is only in Debug builds.
+Tested automatically in two-copy LAN games on v81 with Coroner and a large modpack: the living player and the spectating
+dead player both saw the pop-up with the same Coroner line, and the Signal Translator option was tested with and without
+the translator. Not yet played by two people. Several deaths close together and the Banner style have not been checked
+on screen.
 
 ## Licence
-GPL-3.0 (LICENSE).
+
+[GPL-3.0](https://github.com/9-7-8/LC_DeathNotice/blob/HEAD/LICENSE). The cause-of-death text comes from Coroner by
+EliteMasterEric at run time; none of it ships with this mod.
+
+Developers: how it works, the public API and the test runs are in [DEVELOPERS.md](DEVELOPERS.md) and [TESTING.md](TESTING.md).
